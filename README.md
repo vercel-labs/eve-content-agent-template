@@ -140,7 +140,7 @@ eve deploy
 Asset tools check decoded paths without leading slashes before accessing storage. Reserved memory paths and malformed or ambiguous encodings are refused, including nested escapes and traversal segments.
 
 ```bash
-pnpm test:smoke     # asset security and pagination regressions, no network or credentials
+pnpm test:smoke     # asset, approval, memory, tool exposure, and generated-file checks
 pnpm eval:offline   # mock models, no model calls, a few seconds
 pnpm eval           # real models through the AI Gateway
 ```

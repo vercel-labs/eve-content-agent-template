@@ -21,14 +21,15 @@ pnpm typecheck      # tsc (TypeScript, no emit)
 pnpm check          # ultracite (Biome) lint + format check
 pnpm fix            # ultracite (Biome) auto-fix
 pnpm build          # eve build
+pnpm test:smoke     # Node tests for safety boundaries, discovery, and generated files
 pnpm eval:offline   # evals/offline on mock models — no model calls, runs in seconds
 pnpm eval           # evals/live on real models (needs Gateway credentials)
 eve deploy          # deploy to Vercel production (use this, not raw `vercel deploy`)
 npx eve info        # print the discovered surface + discovery diagnostics
 ```
 
-There is no unit-test suite. **Verify changes with `pnpm typecheck` and `npx eve info`
-(both must report 0 errors / 0 warnings), then run `pnpm eval:offline`, and `pnpm eval` when
+**Verify changes with `pnpm test:smoke`, `pnpm typecheck`, and `npx eve info`
+(0 errors / 0 warnings), then run `pnpm eval:offline`, and `pnpm eval` when
 you have credentials, and exercise the agent in the `pnpm dev` TUI.** The offline evals run the
 agents on the mock models in `agent/lib/mock-model.ts` (`EVE_MOCK_MODEL=1`) and make no
 model calls; the live evals call real models, so they need the project's AI Gateway credentials

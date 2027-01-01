@@ -181,7 +181,8 @@ There is no application database.
   decision model, surface detection, research, and a draft-quality case graded by `t.judge`.
   `check-style/decision-rules` fails when the decision model is unreachable, so a broken decider
   can't hide behind `check_style`'s reviewer fallback.
-- There is no unit-test suite; verify behavior with the evals and in the dev TUI.
+- **Smoke tests:** `pnpm test:smoke` checks asset handling, Notion approval, writer isolation,
+  tool exposure, and generated files without model credentials.
 
 ## Future considerations
 
