@@ -5,7 +5,7 @@
 
 Content assistant built on [eve](https://eve.dev), the open-source agent framework.
 
-Writers tag the agent on  Slack and it drafts blog posts, LinkedIn and X posts, release notes, and newsletters in your house voice, pulling source material from Notion and adding approved pieces to it.
+Writers tag the agent on Slack and it drafts blog posts, LinkedIn and X posts, release notes, and newsletters in your house voice, pulling source material from Notion and adding approved pieces to it.
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?project-name=eve-content-agent-template&repository-name=eve-content-agent-template&repository-url=https%3A%2F%2Fgithub.com%2Fvercel-labs%2Feve-content-agent-template%2Ftree%2Fmain&connect=%5B%7B%22type%22%3A%22slack%22%2C%22env%22%3A%22SLACK_CONNECTOR%22%2C%22triggers%22%3Atrue%2C%22triggerPath%22%3A%22%2Feve%2Fv1%2Fslack%22%7D%2C%7B%22type%22%3A%22mcp.notion.com%22%2C%22env%22%3A%22NOTION_CONNECTOR%22%7D%5D&stores=%5B%7B%22type%22%3A%22blob%22%2C%22access%22%3A%22private%22%7D%5D)
 
@@ -22,6 +22,8 @@ Writers tag the agent on  Slack and it drafts blog posts, LinkedIn and X posts, 
 - **Stores files in Vercel Blob.** Export drafts, save images and attachments, and read them
   back, authenticated by the project's OIDC token.
 
+`download_asset` accepts up to 1 MiB of text or 768 KiB of binary data per call; base64 output stays within 1 MiB. Larger assets must be split or reduced before downloading. `list_assets` returns one page at a time. When `hasMore` is true, pass its `cursor` with the same `prefix` to continue, even if reserved memory objects leave the current page empty.
+
 ## Quick start with an AI coding agent
 
 If you're working with an AI coding agent like Claude Code or Cursor, you can use this prompt to have it help you with building your agent:
@@ -29,6 +31,7 @@ If you're working with an AI coding agent like Claude Code or Cursor, you can us
 ```text
 I want to build a Slack agent with the eve framework, using the eve content agent template at https://github.com/vercel-labs/eve-content-agent-template. Read the repository's README.md, AGENTS.md, and ARCHITECTURE.md and follow them. They cover deploying the template, building with eve, how everything works overall, and more.
 ```
+
 > Explore other prompts for building apps and agents in the [prompt library](https://vercel.com/kb/prompts).
 
 ## Deploy
@@ -46,16 +49,16 @@ Once deployed, @mention the bot in your Slack workspace to start drafting.
 
 ## Tech stack
 
-| Layer | Technology |
-| --- | --- |
-| Agent framework | [eve](https://eve.dev) |
-| Language | TypeScript (strict, ESM) |
-| Chat surface | Slack, via [Vercel Connect](https://vercel.com/docs/connect) |
+| Layer               | Technology                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------- |
+| Agent framework     | [eve](https://eve.dev)                                                                |
+| Language            | TypeScript (strict, ESM)                                                              |
+| Chat surface        | Slack, via [Vercel Connect](https://vercel.com/docs/connect)                          |
 | Source & publishing | Notion (MCP), user-scoped OAuth via [Vercel Connect](https://vercel.com/docs/connect) |
-| File storage | [Vercel Blob](https://vercel.com/docs/vercel-blob) |
-| Model access | [Vercel AI Gateway](https://vercel.com/docs/ai-gateway) |
-| Sandbox | [Vercel Sandbox](https://vercel.com/docs/sandbox) |
-| Lint & format | [Ultracite](https://www.ultracite.ai/) (Biome) |
+| File storage        | [Vercel Blob](https://vercel.com/docs/vercel-blob)                                    |
+| Model access        | [Vercel AI Gateway](https://vercel.com/docs/ai-gateway)                               |
+| Sandbox             | [Vercel Sandbox](https://vercel.com/docs/sandbox)                                     |
+| Lint & format       | [Ultracite](https://www.ultracite.ai/) (Biome)                                        |
 
 **Zero static keys.**
 Authentication runs entirely on [Vercel Connect](https://vercel.com/docs/connect)
@@ -91,7 +94,6 @@ agent/
     bash.ts, write_file.ts, edit_file.ts  # disable built-in tools the agent doesn't need
   lib/
     reserved-paths.ts       # Blob prefixes the asset tools refuse (writer memory)
-    local-dev-user.ts       # dev-only auth: a trusted local caller becomes a user principal
     mock-model.ts           # mock models for the offline evals (EVE_MOCK_MODEL=1)
     surfaces.generated.ts   # generated SURFACES enum (skill folders are the source of truth)
     banned-words.generated.ts # generated banned-words lists for check_style
@@ -109,7 +111,6 @@ shared-references/          # house-wide writing rules (source of truth), synced
   plain-english-alternatives.md
 scripts/
   sync-shared.mjs           # syncs shared refs into skills; generates SURFACES, banned words + reviewer rubric (pnpm sync:shared)
-tests/                      # unit tests (pnpm test): tools, policies, generated files, types
 ```
 
 ## Local development
@@ -121,7 +122,7 @@ vercel link
 vercel env pull
 ```
 
-Then run the development server and connect a model provider with `/login` in the TUI:
+Then run the development server and link a model provider with `/model` in the TUI:
 
 ```bash
 pnpm dev
@@ -134,27 +135,12 @@ and Blob flows. The Slack surface itself only runs against a deployment. Ship ch
 eve deploy
 ```
 
-### Tests
-
-```bash
-pnpm test           # unit tests: needs no server, model, or network; a few seconds
-pnpm typecheck      # also enforces the type tests in tests/types.test.ts
-```
-
-The unit suite (`tests/`) imports the files under `agent/` and calls them directly. It covers
-every tool's behavior and input limits (Blob and subagents are faked), the style check's
-thresholds and reviewer fallback, the Notion approval policy, the memory scope, the local-dev
-sign-in shim, the generated modules, and the tool surface eve discovers. A fake decision model
-stands in for the real one, so `decide()` and the researcher's model router run for real
-without a network call.
-
-The tests read surfaces, banned words, and model ids from the code, so the customizations below
-need no test change. The exception is adding or removing a tool or subagent: update the list in
-`tests/discovery.test.ts`, which pins what the agent exposes.
-
 ### Evals
 
+Asset tools check decoded paths without leading slashes before accessing storage. Reserved memory paths and malformed or ambiguous encodings are refused, including nested escapes and traversal segments.
+
 ```bash
+pnpm test:smoke     # asset, approval, memory, tool exposure, and generated-file checks
 pnpm eval:offline   # mock models, no model calls, a few seconds
 pnpm eval           # real models through the AI Gateway
 ```

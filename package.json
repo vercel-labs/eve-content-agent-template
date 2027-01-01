@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "A Slack-based content assistant on eve that drafts blog posts, LinkedIn and X posts, release notes, and newsletters in your house voice from Notion source material.",
-  "license": "Apache-2.0",
+  "license": "MIT",
   "type": "module",
   "imports": {
     "#*": "./agent/*",
@@ -20,27 +20,25 @@
     "fix": "ultracite fix",
     "start": "eve start",
     "sync:shared": "node scripts/sync-shared.mjs",
-    "test": "vitest run",
-    "test:watch": "vitest",
+    "test:smoke": "node --experimental-test-module-mocks --test tests/*.test.mjs",
     "typecheck": "tsc"
   },
   "dependencies": {
     "@vercel/blob": "2.8.2",
     "@vercel/connect": "2.9.3",
-    "ai": "7.0.173",
-    "eve": "1.2.0",
+    "ai": "7.1.23",
+    "eve": "1.34.0",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",
     "@types/node": "26.6.5",
     "just-bash": "^3.6.0",
-    "typescript": "7.0.2",
-    "ultracite": "8.0.1",
-    "vitest": "5.1.0"
+    "typescript": "7.1.2",
+    "ultracite": "8.0.1"
   },
+  "packageManager": "pnpm@12.29.0",
   "engines": {
-    "node": ">=24"
-  },
-  "packageManager": "pnpm@12.21.0"
+    "node": "26.x"
+  }
 }
